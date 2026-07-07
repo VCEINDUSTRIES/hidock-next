@@ -17,6 +17,11 @@ from typing import Callable, List, Optional  # Removed Dict - not used
 import customtkinter as ctk
 from config_and_logger import logger
 from PIL import Image
+from constants import (
+    ALL_VENDOR_IDS,
+    HIDOCK_PRODUCT_IDS,
+    PRODUCT_ID_MODEL_MAP,
+)
 
 
 class DeviceInfo:
@@ -293,26 +298,21 @@ class EnhancedDeviceSelector(ctk.CTkFrame):
 
     def _is_hidock_device(self, vendor_id: int, product_id: int) -> bool:
         """Check if device is a HiDock device based on VID/PID."""
-        # HiDock device VID/PID combinations
-        hidock_devices = [
-            (0x10D6, 0xAF0C),  # H1
-            (0x10D6, 0xAF0D),  # H1E variant
-            (0x10D6, 0xAF0E),  # P1
-            (0x10D6, 0xB00E),  # P1 variant
-            (0x10D6, 0xB00D),  # H1E
-        ]
-        return (vendor_id, product_id) in hidock_devices
+        # Use centralized constants from constants.py
+        for vid in ALL_VENDOR_IDS:
+            if product_id in HIDOCK_PRODUCT_IDS and vendor_id == vid:
+                return True
+        return False
 
     def _get_hidock_model_name(self, product_id: int) -> str:
         """Get HiDock model name from product ID."""
-        model_map = {
-            0xAF0C: "H1",
-            0xAF0D: "Device",  # H1E variant
-            0xAF0E: "P1",
-            0xB00E: "P1 Variant",
-            0xB00D: "H1E",
-        }
-        return model_map.get(product_id, f"Unknown ({hex(product_id)})")
+        # Use centralized PRODUCT_ID_MODEL_MAP for consistency
+        config_key = PRODUCT_ID_MODEL_MAP.get(product_id)
+        if config_key:
+            # Convert "hidock-h1" to "H1", "hidock-p1-mini" to "P1 Mini"
+            parts = config_key.split("-")
+            return parts[-1].title().replace("-", " ")
+        return f"Unknown ({hex(product_id)})"
 
     def _on_scan_complete(self, devices: List[DeviceInfo]):
         """Handle successful device scan completion."""
